@@ -1,5 +1,6 @@
 // Pembantu tampilan: pencarian elemen, ikon, lembar bawah, pesan singkat.
 import { IKON } from './ikon';
+import { bisaDitarik } from './tarik';
 
 export const $ = (s) => document.querySelector(s);
 export const $$ = (s) => [...document.querySelectorAll(s)];
@@ -47,6 +48,7 @@ export function lembar(judul, isi) {
     fokusLama = document.activeElement;
     $('#tempat-lembar').innerHTML = `<div class="tirai" data-tutup></div><div class="lembar kaca" role="dialog" aria-modal="true" aria-label="${aman(judul)}">
       <div class="pegangan"></div><div class="kepala"><h2 class="t2">${aman(judul)}</h2><button class="bulat" data-tutup aria-label="Tutup">${ik('close')}</button></div>${isi}</div>`;
+    bisaDitarik($('#tempat-lembar .lembar'), tutupLembar);
     $('.lembar [data-tutup]').focus({ preventScroll: true });
 }
 

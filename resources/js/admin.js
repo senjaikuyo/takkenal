@@ -2,6 +2,8 @@
 const pesan = document.querySelector('.pesan');
 if (pesan) setTimeout(() => pesan.remove(), 2600);
 
+import { bisaDitarik } from './tarik';
+
 const tempat = document.querySelector('#tempat-lembar');
 
 function yakin(judul, isi, tombol, lanjut) {
@@ -10,6 +12,7 @@ function yakin(judul, isi, tombol, lanjut) {
         + '<button class="tombol tutup" data-ya></button><button class="tombol kedua" data-batal>Batal</button></div>';
     tempat.querySelector('h2').textContent = judul;
     tempat.querySelector('p').textContent = isi;
+    bisaDitarik(tempat.querySelector('.lembar'), () => { tempat.innerHTML = ''; });
     const ya = tempat.querySelector('[data-ya]');
     ya.textContent = tombol;
     ya.onclick = lanjut;

@@ -3,6 +3,7 @@ import { api, pamit } from './api';
 import { mulaiGaris } from './garis';
 import * as halaman from './halaman';
 import { sambungkan } from './kanal';
+import { bisaDitarik } from './tarik';
 import { ambilAliran, bunyiKetemu, panggilan, pengukur, perekam, siapkanKonteks } from './suara';
 import { $, $$, aman, besar, chev, ik, jagaFokus, lamaKata, lembar, mmss, pasangIkon, pesan, segmen, tutupLembar } from './ui';
 
@@ -838,23 +839,8 @@ function pasang() {
     $('#tulis-tel').onsubmit = (e) => { e.preventDefault(); kirimPesan($('#teks-tel')); };
     $('#teks').oninput = (e) => sedangKetik(e.target.value !== '');
 
-    // lembar chat bisa ditarik ke bawah untuk kembali ke telepon
-    const h = $('#gagang');
-    const l = $('#lembar-chat');
-    let awal = null;
-    h.onpointerdown = (e) => {
-        if (e.target.closest('button')) return;
-        awal = e.clientY;
-        h.setPointerCapture(e.pointerId);
-    };
-    h.onpointermove = (e) => awal !== null && (l.style.transform = `translateY(${Math.max(0, e.clientY - awal)}px)`);
-    h.onpointerup = h.onpointercancel = (e) => {
-        if (awal === null) return;
-        const d = e.clientY - awal;
-        awal = null;
-        l.style.transform = '';
-        if (d > 60) bukaChat(false);
-    };
+    // lembar chat ditarik dari bagian kepalanya saja, supaya daftar pesan tetap bisa digulir
+    bisaDitarik($('#lembar-chat'), () => bukaChat(false), $('#gagang'));
 
     $('#geser').oninput = () => { posGeser(); if (+$('#geser').value >= 95) ke('bicara'); };
     $('#geser').onchange = () => { if (+$('#geser').value < 95) { $('#geser').value = 0; posGeser(); } };
