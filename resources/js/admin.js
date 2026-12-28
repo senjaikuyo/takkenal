@@ -39,3 +39,26 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tempat.innerHTML = ''; });
+
+// Rekaman webm dari browser tidak menyimpan panjangnya, jadi garis waktunya kacau.
+// Saat pertama diputar: ambil utuh, lalu paksa browser menghitung panjangnya.
+// Sengaja baru diambil saat ditekan, supaya "Membuka klip" hanya tercatat kalau memang dibuka.
+document.querySelectorAll('audio').forEach((a) => {
+    a.addEventListener('play', async () => {
+        a.pause();
+        const r = await fetch(a.src);
+        if (!r.ok) return;
+        a.src = URL.createObjectURL(await r.blob());
+        a.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(a.duration)) return a.play();
+            const jadi = () => {
+                if (!Number.isFinite(a.duration)) return;
+                a.removeEventListener('durationchange', jadi);
+                a.currentTime = 0;
+                a.play();
+            };
+            a.addEventListener('durationchange', jadi);
+            a.currentTime = 1e101; // lompat ke ujung memaksa panjangnya dihitung
+        }, { once: true });
+    }, { once: true });
+});
