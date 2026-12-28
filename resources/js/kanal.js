@@ -8,14 +8,17 @@ const KEJADIAN = ['ketemu', 'sinyal', 'pesan', 'ketik', 'keadaan', 'berakhir', '
 /** Selesai setelah langganan berhasil, atau setelah 4 detik (denyut akan menyusulkan yang terlewat). */
 export function sambungkan(kode, terima) {
     const cfg = JSON.parse(document.querySelector('meta[name=reverb]').content);
+    // Lewat https, WebSocket menumpang di alamat yang sama (proxy meneruskan /app ke Reverb).
+    const aman = location.protocol === 'https:';
+    const port = aman ? Number(location.port) || 443 : cfg.port;
     const echo = new Echo({
         broadcaster: 'reverb',
         Pusher,
         key: cfg.key,
         wsHost: location.hostname,
-        wsPort: cfg.port,
-        wssPort: cfg.port,
-        forceTLS: cfg.tls,
+        wsPort: port,
+        wssPort: port,
+        forceTLS: aman || cfg.tls,
         enabledTransports: ['ws', 'wss'],
         channelAuthorization: {
             endpoint: '/broadcasting/auth',

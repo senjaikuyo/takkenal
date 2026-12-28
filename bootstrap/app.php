@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['perangkat' => \App\Http\Middleware\KenaliPerangkat::class]);
         $middleware->redirectUsersTo('/admin/laporan');
+        // https diakhiri di proxy pada komputer yang sama (Nginx di server, tools/uji-hp.mjs saat uji HP).
+        $middleware->trustProxies(at: '127.0.0.1');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
