@@ -8,6 +8,7 @@ use App\Models\Blokir;
 use App\Models\Obrolan;
 use App\Models\Perangkat;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -129,19 +130,18 @@ class Pemasang
             return null;
         }
 
-        $calon = Antrean::with('perangkat')
-            ->where('mode', $aku->mode)
-            ->whereNotIn('perangkat_id', $this->dilewati($p))
-            ->whereHas('perangkat', fn ($q) => $q->where('status', 'aktif'))
-            ->orderByDesc('prioritas')->orderBy('masuk_pada')->orderBy('id')
-            ->limit(100)->get();
-
         $sama = fn (Antrean $c) => array_values(array_intersect($aku->minat, $c->minat));
-        $longgar = fn (Antrean $q) => $q->minat === []
-            || $q->masuk_pada->lte(now()->subSeconds(config('takkenal.tunggu_minat')));
+        $lama = fn (Antrean $q) => $q->masuk_pada->lte(now()->subSeconds(config('takkenal.tunggu_minat')));
+        $longgar = fn (Antrean $q) => $q->minat === [] || $lama($q);
 
+        $calon = $this->calon($aku->mode, $this->dilewati($p));
         $lawan = $calon->first(fn ($c) => $sama($c) !== [])
             ?? ($longgar($aku) ? $calon->first($longgar) : null);
+
+        // Sedang sepi, tidak ada orang baru sama sekali: lebih baik bertemu lagi daripada menunggu terus.
+        if (! $lawan && $calon->isEmpty() && $lama($aku)) {
+            $lawan = $this->calon($aku->mode, $this->dilewati($p, bolehUlang: true))->first($lama);
+        }
         if (! $lawan) {
             return null;
         }
@@ -169,7 +169,18 @@ class Pemasang
         return $o;
     }
 
-    private function dilewati(Perangkat $p): array
+    private function calon(string $mode, array $lewati): Collection
+    {
+        return Antrean::with('perangkat')
+            ->where('mode', $mode)
+            ->whereNotIn('perangkat_id', $lewati)
+            ->whereHas('perangkat', fn ($q) => $q->where('status', 'aktif'))
+            ->orderByDesc('prioritas')->orderBy('masuk_pada')->orderBy('id')
+            ->limit(100)->get();
+    }
+
+    /** Yang diblokir selalu dilewati. $bolehUlang hanya melepas jeda 24 jam, bukan jeda semenit. */
+    private function dilewati(Perangkat $p, bool $bolehUlang = false): array
     {
         $lewati = collect([$p->id])
             ->merge(Blokir::where('pemblokir_id', $p->id)->pluck('diblokir_id'))
@@ -179,8 +190,9 @@ class Pemasang
         if ($jam > 0) {
             Obrolan::milik($p)
                 ->where(fn ($q) => $q
-                    ->where(fn ($w) => $w->whereNotNull('tersambung_pada')->where('created_at', '>=', now()->subHours($jam)))
-                    ->orWhere('created_at', '>=', now()->subMinute()))
+                    ->where('created_at', '>=', now()->subMinute())
+                    ->when(! $bolehUlang, fn ($q) => $q->orWhere(
+                        fn ($w) => $w->whereNotNull('tersambung_pada')->where('created_at', '>=', now()->subHours($jam)))))
                 ->get(['a_id', 'b_id'])
                 ->each(function ($o) use ($lewati) {
                     $lewati->push($o->a_id, $o->b_id);

@@ -81,6 +81,35 @@ class PasanganTest extends TestCaseTakkenal
         $this->mulai($b, ['mode' => 'chat'])->assertJson(['obrolan' => null]);
     }
 
+    public function test_saat_sepi_boleh_bertemu_lagi_setelah_menunggu(): void
+    {
+        [$a, $b] = $this->pasangan('chat');
+        $this->travel(2)->minutes();
+        Perangkat::query()->update(['hidup_pada' => now()]);
+        $this->mulai($a, ['mode' => 'chat', 'minat' => ['anime']]);
+        $this->mulai($b, ['mode' => 'chat'])->assertJson(['obrolan' => null]);
+
+        $this->travel(11)->seconds();
+        Perangkat::query()->update(['hidup_pada' => now()]);
+        $this->sebagai($b)->postJson('/api/denyut')->assertOk();
+        $this->assertSame(2, Obrolan::count());
+    }
+
+    public function test_saat_sepi_pun_yang_diblokir_tidak_bertemu_lagi(): void
+    {
+        [$a, $b, $id] = $this->pasangan('chat');
+        $this->sebagai($a)->postJson('/api/blokir', ['id' => $id])->assertOk();
+        $this->travel(2)->minutes();
+        Perangkat::query()->update(['hidup_pada' => now()]);
+        $this->mulai($a, ['mode' => 'chat']);
+        $this->mulai($b, ['mode' => 'chat']);
+
+        $this->travel(11)->seconds();
+        Perangkat::query()->update(['hidup_pada' => now()]);
+        $this->sebagai($b)->postJson('/api/denyut')->assertOk();
+        $this->assertSame(1, Obrolan::count());
+    }
+
     public function test_antrean_yang_putus_dibuang(): void
     {
         $a = $this->orang();
